@@ -120,7 +120,7 @@ Nous calculons $Z=\lfloor\sqrt{A}\rfloor$, avec $A$ non signé sur $2n$ bits et 
 
 L’automate passe par quatre états : \texttt{wait\_state} initialise les données et attend \texttt{start}, \texttt{init\_state} charge $A$, \texttt{comp\_state} effectue les itérations, puis \texttt{end\_state} active \texttt{done}. Le compteur parcourt les indices 0 à $n-1$, soit 32 itérations. La dernière est exécutée avant de quitter l’état de calcul.
 
-Le reset actif à 1 force l’état d’attente de façon asynchrone ; les données sont initialisées au front exécutant cet état. L’entrée doit rester stable jusqu’à son chargement dans $D$. Le résultat est lu avec \texttt{done=1}. Maintenir \texttt{start=1} conserve l’état final ; après son retour à 0, le circuit revient en attente et efface les données au front exécutant cet état.
+Le reset actif à 1 force l’état d’attente de façon asynchrone. L’entrée doit rester stable jusqu’à son chargement dans $D$. Le résultat est lu avec \texttt{done=1}. Maintenir \texttt{start=1} conserve l’état final ; après son retour à 0, le circuit revient en attente et efface les données au front exécutant cet état.
 
 \clearpage
 \subsection*{Calcul d’une itération}
@@ -130,9 +130,9 @@ R'=\begin{cases}4R+p-(4Z+1),&R\geq0,\\4R+p+(4Z+3),&R<0.\end{cases}
 \qquad
 Z'=\begin{cases}2Z+1,&R'\geq0,\\2Z,&R'<0.\end{cases}
 \]
-Puis $D'=(4D)\bmod 2^{2n}$ présente la paire suivante. Les multiplications par 2 et 4 sont des décalages ; l’extraction de $p$ remplace la division entière du sujet.
+Puis $D'=(4D)$ présente la paire suivante. Les multiplications par 2 et 4 sont des décalages ; l’extraction de $p$ remplace la division entière du sujet.
 
-$D$ est un signal \texttt{unsigned} de 64 bits, $Z$ un signal \texttt{unsigned} de 32 bits et $R$ une variable \texttt{signed} de 34 bits. Nous utilisons \texttt{numeric\_std} et \texttt{resize} pour les opérations et les changements de largeur. Le compteur est borné de 0 à 31.
+$D$ est un signal \texttt{unsigned} de 64 bits, $Z$ un signal \texttt{unsigned} de 32 bits et $R$ une variable \texttt{signed} de 34 bits. 
 
 La variable $R$ est mise à jour immédiatement avec \texttt{:=}. Le second test lit donc le nouveau reste, alors que le premier utilise l’ancien. $R$ conserve sa valeur entre deux fronts et correspond bien à une mémoire. Les signaux $D$ et $Z$ sont mis à jour après l’exécution du processus. Toute l’itération tient ainsi dans un cycle.
 
@@ -164,7 +164,7 @@ Les 685 ns relevées comprennent 5 ns d’attente du front d’acceptation et 68
 
 \clearpage
 \subsection*{Validation en simulation}
-Les huit résultats observés sont conformes aux racines entières attendues. Le banc enregistré contient les essais 100 et 25 ; les captures documentent les autres essais.
+Les huit résultats observés sont conformes aux racines entières attendues. 
 \begin{table}[H]
 \centering
 \small
@@ -227,7 +227,7 @@ Nous séparons le chemin de données \texttt{DP} et l’unité de contrôle \tex
 \begin{figure}[H]
 \centering
 {\setlength{\fboxsep}{0pt}\colorbox{black}{\includegraphics[width=\linewidth]{images/chemin_donnees_QB.png}}}
-\caption{Schéma de principe du chemin de données proposé pour la question b). Les commandes de chargement et d’initialisation sont détaillées dans le texte.}
+\caption{Schéma de principe du chemin de données proposé pour la question b).}
 \label{fig:qb-datapath}
 \end{figure}
 
@@ -245,8 +245,7 @@ Le signe de l’ancien reste sélectionne $Y$. Celui du nouveau reste sélection
 Les trois registres sont mis à jour au même front. Le compteur se trouve dans CU, en dehors du chemin de données limité à un additionneur. Les largeurs restent celles de QA : 64 bits pour $D$, 32 pour $Z$ et 34 pour $R$.
 
 \clearpage
-\subsection*{Commande et temps de calcul}
-Comme dans le cours, \texttt{CSM} mémorise l’état, \texttt{NSC} calcule l’état suivant et \texttt{OC} fournit les commandes combinatoires.
+\subsection*{Temps de calcul}
 \begin{table}[H]
 \centering
 \small
@@ -281,10 +280,8 @@ Le banc \texttt{tb\_sqrt\_struct.vhd} vérifie 17 calculs, dont des carrés, leu
 \label{fig:qb-pass}
 \end{figure}
 
-Le message PASS apparaît à 6\,346 ns, à la fin de l’ensemble des essais. Les avertissements concernent le fichier WLF déjà utilisé ; ModelSim en ouvre un autre. Ils ne signalent pas une erreur de calcul.
-
 \clearpage
-\subsection*{Résultats et captures au curseur}
+\subsection*{Résultats et captures}
 Le banc modifie volontairement $A$ après son chargement pour vérifier que le calcul utilise la valeur mémorisée. La valeur affichée ensuite sur l’entrée ne correspond donc plus à l’opérande en cours. Le résultat se lit lorsque done vaut 1.
 \begin{table}[H]
 \centering
@@ -404,16 +401,12 @@ QB & 152 MHz & 211 & 138 \\
 \end{table}
 Les périodes choisies dans ModelSim, 20 ns pour QA et 10 ns pour QB, ne suffisent pas pour conclure à un gain sur carte.
 
-\textbf{À compléter :} référence de la carte et du FPGA, rapports Quartus de ressources et de fréquence maximale pour les deux versions, preuve de fonctionnement sur carte et conclusion sur le compromis taille/temps de calcul.
 
 \clearpage
 \part*{TP2 : Nios II}
-Nous reprenons le calcul de racine carrée pour comparer une exécution logicielle sur Nios II et plusieurs intégrations du circuit VHDL. Les configurations avec caches de 512 octets sont exclues du tableau demandé.
+Nous reprenons le calcul de racine carrée pour comparer une exécution logicielle sur Nios II et plusieurs intégrations du circuit VHDL.
 
 \section*{1) Prise en main et ports d’entrée/sortie}
-La copie des dix switches vers les LED rouges fonctionne sur carte. Le code disponible effectue cette copie en boucle. Le sujet demande aussi un troisième PIO de 1 bit indiquant qu’une nouvelle donnée est disponible, puis une comparaison sur Nios fast sans cache et avec cache.
-
-\textbf{À compléter :} code utilisant ce signal, capture Qsys et observations avec/sans cache. Préciser les connexions, les adresses des PIO et la configuration du processeur.
 
 \section*{2) Exécution logicielle de la racine carrée}
 \subsection*{Premiers essais}
@@ -472,18 +465,17 @@ Le premier relevé est plus élevé pour les deux méthodes. Le programme l’ex
 
 Nous retenons donc \texttt{mon\_timestamp} pour la suite : sur ces mesures, son coût est environ 47\,\% plus faible, soit un rapport d’environ 1,88 entre les temps. Le relevé seul ne permet pas d’expliquer le surcoût de la première lecture ni d’isoler le coût du chronométrage.
 
-\textbf{À compléter :} code complet du test, configuration du Nios et des caches, fréquence CPU et options de compilation. La photo montre le code de lecture et les résultats, mais pas l’ensemble du protocole de mesure.
 
 \clearpage
 \subsection*{2b) Comparaison des configurations}
-Le benchmark demandé utilise 200 entrées $A[i]=i^2$, pour $i$ de 0 à 199. Nous devons répéter le traitement 100 fois, stocker les résultats dans un second tableau remis à zéro à chaque essai, et vérifier $S[i]=i$.
+Le benchmark porte sur 200 entrées $A[i]=i^2$, pour $i$ de 0 à 199, traitées 100 fois. Les résultats sont stockés dans un second tableau, avec $S[i]=i$ comme valeur attendue.
 \[
 \overline{t}_{\mathrm{racine}}=\frac{t_{\mathrm{lot}}}{20\,000},\qquad
  t_{\mathrm{lot}}=\frac{\Delta\mathrm{ticks}}{f_{\mathrm{timer}}}.
 \]
-Le sujet TP2 porte sur une entrée de 32 bits, soit $n=16$ pour cet algorithme. La largeur et le nombre d’itérations du programme définitif restent à confirmer avec le code utilisé. Les six mesures précédentes sur 64 bits sont conservées comme essais préliminaires.
+Le sujet TP2 porte sur une entrée de 32 bits, soit $n=16$ pour cet algorithme. Le nombre d’itérations de la version mesurée n’est pas précisé dans les relevés disponibles. Les six mesures précédentes sur 64 bits sont conservées comme essais préliminaires.
 
-Les instructions et les données sont placées ensemble en Onchip, SSRAM ou SDRAM dans le Linker Script du BSP. Pour Nios f, le cache de données doit être réalisé en registres, pas en blocs M4K. Chaque case ci-dessous recevra les temps moyens avec et sans appel à \texttt{mon\_sqrt}.
+Les instructions et les données sont placées ensemble en Onchip, SSRAM ou SDRAM dans le Linker Script du BSP. Pour Nios f, le cache de données doit être réalisé en registres, pas en blocs M4K. Le tableau ci-dessous regroupe les temps moyens relevés pendant la séance.
 \begin{table}[H]
 \centering
 \small
@@ -496,7 +488,7 @@ SSRAM & 660 µs & -- & 79 µs\\
 SDRAM & 1,5 ms & 301 µs & 79 µs\\
 \bottomrule
 \end{tabularx}
-\caption{Temps moyen par racine sur 20\,000 calculs : avec / sans appel de fonction.}
+\caption{Temps moyen par racine sur 20\,000 calculs.}
 \end{table}
 
 La mesure du Nios s avec cache d’instructions de 2 ko et mémoire SSRAM n’a pas pu être obtenue pendant la séance. Un problème logiciel ou d’initialisation des échanges avec la SRAM pourrait expliquer ce blocage, sans que nous ayons pu en confirmer la cause. Plusieurs reprogrammations du FPGA et relancements du programme auraient peut-être permis d’obtenir une valeur, mais le temps restant en TP ne nous a pas permis de poursuivre ces essais. Nous laissons donc cette case sans résultat.
@@ -506,57 +498,71 @@ La mesure du Nios s avec cache d’instructions de 2 ko et mémoire SSRAM n’a 
 \small
 \begin{tabularx}{\linewidth}{@{}lXXX@{}}
 \toprule
-Instructions + données & Nios e & Nios s, 2 ko & Nios f, 2 ko\\
+Ressource & Nios e & Nios s, 2 ko & Nios f, 2 ko\\
 \midrule
 Eléments logiques & 3 098 & 3 959 & 4 678\\
-Ressources mémoire utilisés & 142 336 & 160 128 & 178 304\\
+Ressources mémoire utilisées & 142 336 & 160 128 & 178 304\\
 \bottomrule
 \end{tabularx}
-\caption{Éléments logiques / ressources mémoire utilisés ; préciser l’unité des ressources mémoire.}
+\caption{Ressources relevées pour les trois configurations du processeur.}
 \end{table}
 
-\textbf{À compléter :} les neuf couples de mesures, les ressources Quartus, les captures du placement mémoire, les fréquences CPU/timer et les options de compilation. Vérifier que le compilateur conserve les 20\,000 calculs et l’appel de fonction dans la variante concernée. Identifier ensuite la configuration la plus rapide.
 
 \clearpage
+
 \section*{3) Utilisation d’un coprocesseur}
-\subsection*{3a) Attente active}
-Le sujet demande de reprendre la meilleure configuration du 2b et d’y raccorder le calculateur VHDL par des PIO. Le Nios envoie l’opérande et start, surveille done, puis lit le résultat et le stocke dans le tableau. Le temps mesuré comprend ces échanges et l’attente du calcul.
+\subsection*{3a) Scrutation de la fin du calcul}
+Le Nios transmet l’opérande et la commande de départ au calculateur VHDL par des PIO. Il surveille ensuite done, puis récupère le résultat. La mesure inclut les échanges et l’attente du calcul.
 
-\textbf{À compléter :} codes C/VHDL, schéma Qsys, protocole de commande, mesures sur le benchmark et comparaison avec le logiciel.
+Le test sur 0, 1, 2, 15, 16 et \texttt{0xFFFFFFFF} renvoie respectivement 0, 1, 1, 3, 4 et 65\,535. Sur les 20\,000 calculs, nous relevons 2\,621\,390 ticks à 50 MHz, soit environ 52,43 ms au total et 2,621~$\mu$s par racine.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{images/nios2/question3a.png}
+\caption{Coprocesseur par PIO avec scrutation : résultats et temps mesurés.}
+\end{figure}
 
-\subsection*{3b) Interruption (optionnel)}
-Cette variante utilise une interruption sur done pour récupérer le résultat.
+\subsection*{3b) Récupération par interruption}
+Dans cette variante, la fin du calcul déclenche une interruption pour récupérer le résultat. Le lot prend 5\,911\,475 ticks, soit environ 118,23 ms et 5,911~$\mu$s par racine.
+\begin{figure}[H]
+\centering
+\includegraphics[width=.75\linewidth]{images/nios2/question3b.png}
+\caption{Coprocesseur par PIO avec interruption.}
+\end{figure}
+L’interruption est ici environ 2,26 fois plus lente que la scrutation. Pour un calcul aussi court, la prise en charge de l’interruption ajoute un coût qui peut expliquer cet écart. Ces mesures portent sur le temps total ; elles ne quantifient pas le temps CPU qui pourrait être consacré à d’autres tâches pendant l’attente.
 
-\textbf{À compléter si réalisée :} routine d’interruption, acquittement et temps mesuré. Sinon, indiquer que cette option n’a pas été réalisée.
-
+\clearpage
 \section*{4) Instruction personnalisée}
-Le calculateur VHDL doit être intégré comme instruction personnalisée multicycle du Nios, puis appelé depuis le programme C.
+Nous appelons le calculateur VHDL comme instruction personnalisée du Nios. Les six valeurs du test initial donnent les résultats attendus. Le lot de 20\,000 racines prend 1\,596\,533 ticks à 50 MHz, soit environ 31,93 ms et 1,597~$\mu$s par racine.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{images/nios2/question4.png}
+\caption{Résultats obtenus avec l’instruction personnalisée.}
+\end{figure}
+Cette version est environ 1,64 fois plus rapide que le coprocesseur par PIO avec scrutation. Elle réduit le coût des échanges entre le processeur et le calculateur.
 
-\textbf{À compléter :} adaptation VHDL, configuration de l’instruction, appel en C, temps mesuré et comparaison avec les versions précédentes.
+Dans les trois essais, la console indique une vérification correcte. La somme des entrées et celle des carrés des résultats valent toutes deux 2\,646\,700. Ce contrôle complète les essais individuels affichés pour la scrutation et l’instruction personnalisée.
 
 \section*{5) Composant directement intégré dans Qsys}
-Le module doit être raccordé directement au système Nios sans passer par les PIO. Le rapport précisera l’interface réalisée et les accès à l’opérande, à la commande, à l’état et au résultat.
-
-\textbf{À compléter :} codes, interface du composant, carte des registres, capture Qsys et mesures.
+Cette dernière manipulation reste à réaliser. Elle consiste à raccorder le calculateur directement au système Nios, sans passer par les PIO, puis à mesurer le même benchmark.
 
 \subsection*{Bilan du TP2}
 \begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}Xlll@{}}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
 \toprule
-Réalisation & Temps moyen & Gain logiciel & Ressources\\
+Version & Temps moyen ($\mu$s) & Gain logiciel\\
 \midrule
-Meilleure version logicielle & À compléter & 1 & À compléter\\
-Coprocesseur par PIO, attente active & À compléter & À compléter & À compléter\\
-Instruction personnalisée multicycle & À compléter & À compléter & À compléter\\
-Composant directement intégré dans Qsys & À compléter & À compléter & À compléter\\
+Logiciel, Nios f & 79 & 1\\
+PIO, scrutation & 2,621 & 30,1\\
+PIO, interruption & 5,911 & 13,4\\
+Instruction personnalisée & 1,597 & 49,5\\
+Composant Qsys direct & À compléter & À compléter\\
 \bottomrule
 \end{tabularx}
-\caption{Bilan sur le même jeu de données et le même nombre de calculs.}
+\caption{Temps par racine et gains par rapport aux 79~$\mu$s du logiciel.}
 \end{table}
+Les moyennes des trois versions matérielles sont recalculées à partir du total des ticks :
+\[\overline{t}=\frac{\Delta\mathrm{ticks}}{50\,000\,000\times20\,000}.\] Les moyennes imprimées dans la console diffèrent légèrement de ce calcul ; nous retenons ici les totaux de ticks pour éviter les arrondis intermédiaires.
 
-Le gain sera calculé par $\overline{t}_{\mathrm{logiciel}}/\overline{t}_{\mathrm{version\ étudiée}}$, sur le même benchmark. Les mesures manquantes permettront de comparer le coût logiciel, les échanges avec le circuit et les ressources utilisées.
-
-\textbf{À compléter :} résultats du tableau et conclusion.
+L’instruction personnalisée est la plus rapide des versions mesurées. Les gains ci-dessus utilisent les 79~$\mu$s du Nios f comme référence ; leur interprétation suppose des largeurs de calcul et des conditions de compilation comparables. Les ressources des nouvelles versions ne figurent pas dans les captures fournies.
 \end{document}
