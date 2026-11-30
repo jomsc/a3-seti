@@ -110,7 +110,7 @@ Pour chaque question, les codes sont disponibles en annexe et sur le dépôt Git
 
 \part*{TP1 : VHDL}
 \section*{A) Architecture séquentielle comportementale}
-\subsection*{Principe et automate}
+\subsection*{Principe}
 Nous commençons par concevoir la machine à état représentant l'automate qui va calculer la racine carrée. 
 \begin{figure}[H]
     \centering
@@ -192,10 +192,8 @@ Les deux captures suivantes montrent les grands opérandes au curseur, avec leur
 \label{fig:confirmation-grand}
 \end{figure}
 
-\clearpage
-
 \subsection*{Temps de calcul}
-Les itérations occupent $n$ cycles. Depuis le front acceptant \texttt{start}, le résultat est final après $n+1$ périodes et \texttt{done} arrive après $n+2$ :
+Les itérations occupent $n$ cycles (ici, $n = 32$). Depuis le front acceptant \texttt{start}, le résultat est final après $n+1$ périodes et \texttt{done} arrive après $n+2$ :
 \[
 t_{\mathrm{itérations}}=nT_{\mathrm{clk}},\qquad
  t_{\mathrm{acceptation}\rightarrow\mathrm{done}}=(n+2)T_{\mathrm{clk}}.
@@ -222,16 +220,17 @@ Les 685 ns relevées comprennent 5 ns d’attente du front d’acceptation et 68
 
 \clearpage
 
-\section*{b) Architecture séquentielle structurelle}
-Nous séparons le chemin de données \texttt{DP} et l’unité de contrôle \texttt{CU}, instanciés dans \texttt{sqrt\_struct}. Les registres, multiplexeurs et l’additionneur sont décrits dans des entités distinctes. Le chemin de données contient trois registres, trois multiplexeurs et un seul additionneur.
+\section*{B) Architecture séquentielle structurelle}
+\subsection*{Principe}
+Nous allons commencer par décrire l'architecture comportant un seul additionneur. Pour cela, nous allons utiliser plusieurs registres, et des portes logiques et des multiplexeurs afin de décider quelles données iront dans l'additionneur. 
 \begin{figure}[H]
 \centering
-{\setlength{\fboxsep}{0pt}\colorbox{black}{\includegraphics[width=\linewidth]{images/chemin_donnees_QB.png}}}
+{\setlength{\fboxsep}{0pt}\colorbox{black}{\includegraphics[width=\linewidth]{../TP1/QB/images/chemin_donnees.png}}}
 \caption{Schéma de principe du chemin de données proposé pour la question b).}
 \label{fig:qb-datapath}
 \end{figure}
 
-\subsection*{Un seul additionneur}
+\subsection*{Calcul d'une itération}
 Avec $W=n+2$ bits pour le reste, nous formons :
 \[
 X=(4R)\operatorname{OR}p,\qquad
@@ -244,45 +243,9 @@ Le signe de l’ancien reste sélectionne $Y$. Celui du nouveau reste sélection
 
 Les trois registres sont mis à jour au même front. Le compteur se trouve dans CU, en dehors du chemin de données limité à un additionneur. Les largeurs restent celles de QA : 64 bits pour $D$, 32 pour $Z$ et 34 pour $R$.
 
-\clearpage
-\subsection*{Temps de calcul}
-\begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}p{2.5cm}c c c X@{}}
-\toprule
-\textbf{État} & \textbf{init} & \textbf{calcul} & \textbf{done} & \textbf{Action et transition}\\
-\midrule
-\texttt{wait\_state} & 0 & 0 & 0 & Conserver les données ; attendre start=1.\\
-\texttt{init\_state} & 1 & 0 & 0 & Au front suivant : D=A, R=Z=0, $i=n-1$ ; entrer en calcul.\\
-\texttt{comp\_state} & 0 & 1 & 0 & Une itération par front ; décrémenter si i>0 ; si i=0, réaliser la dernière itération et entrer en fin.\\
-\texttt{end\_state} & 0 & 0 & 1 & Conserver S ; attendre start=0 pour revenir en attente.\\
-\bottomrule
-\end{tabularx}
-\caption{États et commandes de l’unité de contrôle de QB.}
-\end{table}
+\subsection*{Validation en simulation}
 
-Le reset remet l’automate en attente et les registres à zéro. Les signaux RC0 et RC1 commandent les multiplexeurs de DP ; ils ne modifient pas les transitions de l’automate.
-
-Depuis le front F0 acceptant start, F1 charge l’entrée et initialise les registres. Les $n$ itérations ont lieu de F2 à F$(n+1)$. À ce dernier front, l’entrée dans l’état final active done :
-\[
-t_{\mathrm{itérations}}=nT_{\mathrm{clk}},\qquad
- t_{\mathrm{acceptation}\rightarrow\mathrm{done}}=(n+1)T_{\mathrm{clk}}.
-\]
-Pour $n=32$ et une période de 10 ns, nous obtenons 320 ns d’itérations et 330 ns jusqu’à done. QB gagne une période de protocole par rapport à QA, car done est décodé dès l’entrée dans l’état final.
-
-\subsection*{Validation du banc}
-Le banc \texttt{tb\_sqrt\_struct.vhd} vérifie 17 calculs, dont des carrés, leurs voisins et la valeur maximale sur 64 bits. Les assertions contrôlent aussi les 32 itérations, la capture de l’entrée, le maintien du résultat, le reset pendant un calcul et le redémarrage.
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/QB/confirmation_banc.png}
-\caption{Fin du banc ModelSim : message PASS à 6\,346 ns pour les 17 calculs et les contrôles du protocole.}
-\label{fig:qb-pass}
-\end{figure}
-
-\clearpage
-\subsection*{Résultats et captures}
-Le banc modifie volontairement $A$ après son chargement pour vérifier que le calcul utilise la valeur mémorisée. La valeur affichée ensuite sur l’entrée ne correspond donc plus à l’opérande en cours. Le résultat se lit lorsque done vaut 1.
+Pour cette architecture-ci, le banc modifie volontairement $A$ après son chargement pour vérifier que le calcul utilise la valeur mémorisée. La valeur affichée ensuite sur l’entrée ne correspond donc plus à l’opérande en cours. Le résultat se lit lorsque done vaut 1.
 \begin{table}[H]
 \centering
 \small
@@ -302,58 +265,57 @@ $4\,294\,967\,296$ & $65\,536$ & $65\,536$ & Conforme\\
 \end{table}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/start_0.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/start_0.png}
 \caption{Essai $A=0$ : entrée et start relevés à 6\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/done_0.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/done_0.png}
 \caption{Essai $A=0$ : $S=0$ et done=1 à 345\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/start_15.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/start_15.png}
 \caption{Essai $A=15$ : entrée et start relevés à 2\,106\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/done_15.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/done_15.png}
 \caption{Essai $A=15$ : $S=3$ et done=1 à 2\,445\,000 ps.}
 \end{figure}
 
-\clearpage
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/start_100.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/start_100.png}
 \caption{Essai $A=100$ : entrée et start relevés à 3\,156\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/done_100.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/done_100.png}
 \caption{Essai $A=100$ : $S=10$ et done=1 à 3\,495\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/start_4294967296.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/start_4294967296.png}
 \caption{Essai $A=4\,294\,967\,296$ : entrée et start relevés à 3\,856\,000 ps.}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/done_4294967296.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/done_4294967296.png}
 \caption{Essai $A=4\,294\,967\,296$ : $S=65\,536$ et done=1 à 4\,195\,000 ps.}
 \end{figure}
-
 \clearpage
-\subsection*{Mesures temporelles}
+\subsection*{Temps de calcul}
+Voici les résultats temporels de la simulation ModelSim :
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/etats_compteur.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/etats_compteur.png}
 \caption{Détail des transitions et du compteur : fin de calcul avec $i=3,2,1,0$, puis initialisation du calcul de $A=9$ avec $i=31$.}
 \label{fig:qb-etats}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/QB/mesure_339ns.png}
+\includegraphics[width=\linewidth]{../TP1/QB/images/mesure_339ns.png}
 \caption{Calcul de $A=9$ : mesure entre la montée de start à 1\,756\,000 ps et celle de done à 2\,095\,000 ps ; $S=3$ en fin de calcul.}
 \label{fig:qb-temps}
 \end{figure}
@@ -376,12 +338,24 @@ $4\,294\,967\,296$ & $3\,856$ ns & $3\,865$ ns & $4\,195$ ns & 339 ns\\
 \label{tab:qb-temps}
 \end{table}
 
-Pour chaque essai, la montée de start précède de 9 ns le front d’acceptation. Nous mesurons donc $339=9+33\times10$ ns jusqu’à done. Le compteur et les états confirment les 32 itérations. Les contrôles du reset et du maintien de start sont couverts par le banc, sans capture dédiée.
+Depuis le front F0 acceptant start, F1 charge l’entrée et initialise les registres. Les $n$ itérations ont lieu de F2 à F$(n+1)$. À ce dernier front, l’entrée dans l’état final active done :
+\[
+t_{\mathrm{itérations}}=nT_{\mathrm{clk}},\qquad
+ t_{\mathrm{acceptation}\rightarrow\mathrm{done}}=(n+1)T_{\mathrm{clk}}.
+\]
+Pour $n=32$ et une période de 10 ns, nous obtenons 320 ns d’itérations et 330 ns jusqu’à done. QB gagne une période de protocole par rapport à QA, car done est décodé dès l’entrée dans l’état final.
 
-\clearpage
-\section*{c) Implantation et comparaison sur FPGA}
+
+Pour chaque essai, la montée de start précède de 9 ns le front d’acceptation et il se passe donc $339=9+33\times10$ ns jusqu’à done. On a bien 32 itérations d'après le compteur et les états.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QB/images/confirmation_banc.png}
+\caption{Fin du banc ModelSim : message PASS à 6\,346 ns pour les 17 calculs et les contrôles du protocole.}
+\label{fig:qb-pass}
+\end{figure}
+
+\section*{C) Implantation et comparaison sur FPGA}
 Cette question compare QA et QB sur une même carte DE1 ou DE2-70, avec une entrée de 64 bits ($n=32$). Les fréquences maximales et les ressources doivent provenir de la compilation Quartus après placement-routage.
-
 Depuis l’acceptation de start, nos architectures prennent respectivement 34 et 33 périodes jusqu’à done. Avec les fréquences maximales exprimées en MHz :
 \[
 t_A\ \mathrm{(ns)}=\frac{34\,000}{F_{\max,A}\ \mathrm{(MHz)}},\qquad
