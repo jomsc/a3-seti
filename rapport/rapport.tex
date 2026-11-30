@@ -47,7 +47,7 @@
 	
 	\fancypagestyle{main}{\fancyhf{} % En-tête et pied de page pour toutes les autres pages
 		\fancyhead[L]{\includegraphics[width=2cm]{images/paris-saclay.png}} % En haut à gauche, le logo Paris-Saclay
-		\fancyhead[R]{Master SETI 2026-2027} % En haut à droite, la formation et l’année
+		\fancyhead[R]{M2 SETI 2026-2027} % En haut à droite, la formation et l’année
 		\fancyfoot[C]{\thepage} % En bas au centre, le numéro de page
 	}
 	\pagestyle{main}
@@ -77,7 +77,7 @@
 			\hfill
 			\begin{minipage}[t]{.45\textwidth}
 				\centering
-				\raggedleft\Large{\textbf{Master SETI}\\ 2026-2027}
+				\raggedleft\Large{\textbf{M2 SETI}\\ 2026-2027}
 			\end{minipage}  
 		\end{figure}
 		\vspace{2cm}
@@ -86,6 +86,8 @@
 		\huge{\textcolor{parissaclay}{Calcul de racine carrée}}}
 		\HRule{1.5pt} \\ [3mm]
 \large TP1 : VHDL \quad / \quad TP2 : Nios II \\[3mm]
+
+Pour chaque question, les codes sont disponibles en annexe et sur le dépôt GitHub du projet.
 		
 		\normalsize
 		\vspace{1cm}
@@ -107,13 +109,12 @@
 \pagestyle{main}
 
 \part*{TP1 : VHDL}
-\section*{a) Architecture séquentielle comportementale}
-Nous calculons $Z=\lfloor\sqrt{A}\rfloor$, avec $A$ non signé sur $2n$ bits et $Z$ sur $n$ bits. Pour $n=32$, l’entrée a 64 bits et le résultat 32 bits. Le processus horlogé \texttt{PCalc} de \texttt{sqrt\_seq.vhd} regroupe la commande et le calcul, avec une itération par cycle.
-
+\section*{A) Architecture séquentielle comportementale}
 \subsection*{Principe et automate}
+Nous commençons par concevoir la machine à état représentant l'automate qui va calculer la racine carrée. 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=.83\linewidth,height=9.3cm,keepaspectratio]{images/graphe_detat.png}
+    \includegraphics[width=.83\linewidth,height=9.3cm,keepaspectratio]{../TP1/QA/images/graphe_etat.png}
     \caption{Graphe d’état utilisé pour organiser l’architecture séquentielle.}
     \label{fig:etats}
 \end{figure}
@@ -122,19 +123,76 @@ L’automate passe par quatre états : \texttt{wait\_state} initialise les donn�
 
 Le reset actif à 1 force l’état d’attente de façon asynchrone. L’entrée doit rester stable jusqu’à son chargement dans $D$. Le résultat est lu avec \texttt{done=1}. Maintenir \texttt{start=1} conserve l’état final ; après son retour à 0, le circuit revient en attente et efface les données au front exécutant cet état.
 
-\clearpage
 \subsection*{Calcul d’une itération}
-À chaque cycle, nous extrayons les deux bits supérieurs de $D$, notés $p$. Le nouveau reste utilise les anciennes valeurs de $R$ et $Z$ :
+Plutôt que d'avoir à calculer une division extrêmement coûteuse à chaque itération, nous extrayons les deux bits supérieurs de $D$, notés $p$. Le nouveau reste utilise alors les anciennes valeurs de $R$ et $Z$ comme suit:
 \[
 R'=\begin{cases}4R+p-(4Z+1),&R\geq0,\\4R+p+(4Z+3),&R<0.\end{cases}
 \qquad
 Z'=\begin{cases}2Z+1,&R'\geq0,\\2Z,&R'<0.\end{cases}
 \]
 Puis $D'=(4D)$ présente la paire suivante. Les multiplications par 2 et 4 sont des décalages ; l’extraction de $p$ remplace la division entière du sujet.
-
 $D$ est un signal \texttt{unsigned} de 64 bits, $Z$ un signal \texttt{unsigned} de 32 bits et $R$ une variable \texttt{signed} de 34 bits. 
-
 La variable $R$ est mise à jour immédiatement avec \texttt{:=}. Le second test lit donc le nouveau reste, alors que le premier utilise l’ancien. $R$ conserve sa valeur entre deux fronts et correspond bien à une mémoire. Les signaux $D$ et $Z$ sont mis à jour après l’exécution du processus. Toute l’itération tient ainsi dans un cycle.
+
+\subsection*{Validation en simulation}
+Les huit résultats observés sont conformes aux racines entières attendues. 
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}r r l l@{}}
+\toprule
+\textbf{Entrée $A$} & \textbf{$\lfloor\sqrt{A}\rfloor$ attendu} & \textbf{Résultat observé} & \textbf{Bilan}\\
+\midrule
+0 & 0 & 0 & Conforme\\
+1 & 1 & 1 & Conforme\\
+15 & 3 & 3 & Conforme\\
+25 & 5 & 5 & Conforme\\
+100 & 10 & 10 & Conforme\\
+512 & 22 & 22 & Conforme\\
+1\,194\,877\,489 & 34\,567 & 34\,567 au curseur & Conforme\\
+4\,294\,967\,295 & 65\,535 & 65\,535 au curseur & Conforme\\
+\bottomrule
+\end{tabular}
+\caption{Comparaison entre résultats attendus et lecture des captures.}
+\label{tab:resultats}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QA/images/100_25.png}
+\caption{Essais $A=100$ puis $A=25$ : résultats 10 et 5.}
+\label{fig:10025}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QA/images/0_1.png}
+\caption{Essais $A=0$ puis $A=1$ : résultats 0 et 1.}
+\label{fig:01}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QA/images/15_512.png}
+\caption{Essais $A=15$ puis $A=512$ : résultats entiers 3 et 22.}
+\label{fig:15512}
+\end{figure}
+
+\clearpage
+Les deux captures suivantes montrent les grands opérandes au curseur, avec leur résultat et \texttt{done=1}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QA/images/1194877489_4294967295.png}
+\caption{Confirmation du premier grand opérande au curseur : $A=1\,194\,877\,489$, \texttt{Result=34567} et \texttt{done=1}.}
+\label{fig:confirmation-1194877489}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../TP1/QA/images/4294967295.png}
+\caption{Essais sur de grandes valeurs ; au curseur, $A=4\,294\,967\,295$, \texttt{Result=65535} et \texttt{done=1}.}
+\label{fig:grands}
+\label{fig:confirmation-grand}
+\end{figure}
+
+\clearpage
 
 \subsection*{Temps de calcul}
 Les itérations occupent $n$ cycles. Depuis le front acceptant \texttt{start}, le résultat est final après $n+1$ périodes et \texttt{done} arrive après $n+2$ :
@@ -163,65 +221,7 @@ $1\,194\,877\,489$ & 25 ns & 710 ns & 685 ns\\
 Les 685 ns relevées comprennent 5 ns d’attente du front d’acceptation et 680 ns de protocole. Le nombre d’itérations est identique pour tous les opérandes. Ces durées correspondent à l’horloge du banc, pas à la fréquence maximale sur carte.
 
 \clearpage
-\subsection*{Validation en simulation}
-Les huit résultats observés sont conformes aux racines entières attendues. 
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.18}
-\begin{tabular}{@{}r r l l@{}}
-\toprule
-\textbf{Entrée $A$} & \textbf{$\lfloor\sqrt{A}\rfloor$ attendu} & \textbf{Résultat observé} & \textbf{Bilan}\\
-\midrule
-0 & 0 & 0 & Conforme\\
-1 & 1 & 1 & Conforme\\
-15 & 3 & 3 & Conforme\\
-25 & 5 & 5 & Conforme\\
-100 & 10 & 10 & Conforme\\
-512 & 22 & 22 & Conforme\\
-1\,194\,877\,489 & 34\,567 & 34\,567 au curseur & Conforme\\
-4\,294\,967\,295 & 65\,535 & 65\,535 au curseur & Conforme\\
-\bottomrule
-\end{tabular}
-\caption{Comparaison entre résultats attendus et lecture des captures.}
-\label{tab:resultats}
-\end{table}
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/100_25.png}
-\caption{Essais $A=100$ puis $A=25$ : résultats 10 et 5.}
-\label{fig:10025}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/0_1.png}
-\caption{Essais $A=0$ puis $A=1$ : résultats 0 et 1.}
-\label{fig:01}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/15_512.png}
-\caption{Essais $A=15$ puis $A=512$ : résultats entiers 3 et 22.}
-\label{fig:15512}
-\end{figure}
 
-\clearpage
-Les deux captures suivantes montrent les grands opérandes au curseur, avec leur résultat et \texttt{done=1}.
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/1194877489_4294967295.png}
-\caption{Confirmation du premier grand opérande au curseur : $A=1\,194\,877\,489$, \texttt{Result=34567} et \texttt{done=1}.}
-\label{fig:confirmation-1194877489}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth]{images/4294967295.png}
-\caption{Essais sur de grandes valeurs ; au curseur, $A=4\,294\,967\,295$, \texttt{Result=65535} et \texttt{done=1}.}
-\label{fig:grands}
-\label{fig:confirmation-grand}
-\end{figure}
-
-\clearpage
 \section*{b) Architecture séquentielle structurelle}
 Nous séparons le chemin de données \texttt{DP} et l’unité de contrôle \texttt{CU}, instanciés dans \texttt{sqrt\_struct}. Les registres, multiplexeurs et l’additionneur sont décrits dans des entités distinctes. Le chemin de données contient trois registres, trois multiplexeurs et un seul additionneur.
 \begin{figure}[H]
