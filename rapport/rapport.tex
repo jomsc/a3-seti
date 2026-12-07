@@ -456,7 +456,7 @@ La mesure du Nios s avec cache d’instructions de 2 ko et mémoire SRAM n’a p
 \toprule
 Ressource & Nios e & Nios s, 2 ko & Nios f, 2 ko\\
 \midrule
-Eléments logiques & 3 098 & 3 959 & 4 678\\
+Éléments logiques & 3 098 & 3 959 & 4 678\\
 Ressources mémoire utilisées & 142 336 & 160 128 & 178 304\\
 \bottomrule
 \end{tabularx}
@@ -468,14 +468,15 @@ Pour le Nios /f, le temps est identique quelle que soit la mémoire. La boucle d
 
 \section*{3) Utilisation d’un coprocesseur}
 \subsection*{3a) Scrutation de la fin du calcul}
-Le Nios transmet l’opérande et la commande de départ au calculateur VHDL par des PIO. Il surveille ensuite done, puis récupère le résultat. La mesure inclut les échanges et l’attente du calcul.
+Pour cette question, on ajoute le code VHDL du TP1 (l'architecture de la question b) et on modifie le top VHDL du système dans Quartus (\texttt{top\_nios\_system.vhd}), et on rajoute quatre PIO dans QSys pour communiquer avec le composant racine (pour A, start, S et done respectivement). On suit ensuite les étapes déjà listées en début de partie, avec le code C \texttt{racine\_3a\_scrutation.c}. Le Nios transmet l’opérande et la commande de départ au calculateur VHDL, puis il surveille done et récupère ensuite le résultat. La mesure inclut donc les échanges et l’attente du calcul.
 
-Le test sur 0, 1, 2, 15, 16 et \texttt{0xFFFFFFFF} renvoie respectivement 0, 1, 1, 3, 4 et 65\,535. Sur les 20\,000 calculs, nous relevons 2\,621\,390 ticks à 50 MHz, soit environ 52,43 ms au total et 2,621~$\mu$s par racine.
+
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{images/nios2/question3a.png}
+\includegraphics[width=\linewidth]{../TP2/Q3/question3a.png}
 \caption{Coprocesseur par PIO avec scrutation : résultats et temps mesurés.}
 \end{figure}
+Sur les 20\,000 calculs, nous relevons 2\,621\,390 ticks à 50 MHz, soit environ 52,43 ms au total et 2,621~$\mu$s par racine.
 
 \subsection*{3b) Récupération par interruption}
 Dans cette variante, la fin du calcul déclenche une interruption pour récupérer le résultat. Le lot prend 5\,911\,475 ticks, soit environ 118,23 ms et 5,911~$\mu$s par racine.
