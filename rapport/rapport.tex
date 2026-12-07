@@ -355,7 +355,7 @@ Pour chaque essai, la montée de start précède de 9 ns le front d’acceptatio
 \end{figure}
 
 \section*{C) Implantation et comparaison sur FPGA}
-Cette question compare QA et QB sur une même carte DE1 ou DE2-70, avec une entrée de 64 bits ($n=32$). Les fréquences maximales et les ressources doivent provenir de la compilation Quartus après placement-routage.
+Pour cette question, on programme la carte Altera DE1 mise à notre disposition avec Quartus II avec les codes VHDL issus des questions précédentes avec une entrée de 64 bits ($n=32$). À la compilation, le logiciel nous donne directement les informations pour répondre à la question.
 Depuis l’acceptation de start, nos architectures prennent respectivement 34 et 33 périodes jusqu’à done. Avec les fréquences maximales exprimées en MHz :
 \[
 t_A\ \mathrm{(ns)}=\frac{34\,000}{F_{\max,A}\ \mathrm{(MHz)}},\qquad
@@ -373,8 +373,6 @@ QB & 152 MHz & 211 & 138 \\
 \end{tabularx}
 \caption{Comparaison des deux architectures sur FPGA.}
 \end{table}
-Les périodes choisies dans ModelSim, 20 ns pour QA et 10 ns pour QB, ne suffisent pas pour conclure à un gain sur carte.
-
 
 \clearpage
 \part*{TP2 : Nios II}
